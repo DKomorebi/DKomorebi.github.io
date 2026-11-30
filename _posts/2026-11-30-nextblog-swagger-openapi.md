@@ -194,3 +194,7 @@ node -e "require('@apidevtools/swagger-parser').validate('public/openapi.json').
 ## 本次验证记录（2026-11-30）
 
 完整openapi.json已通过 @apidevtools/swagger-parser 13.1.0 校验，包含15个操作。已检查当前Express请求字段、响应形状和权限定义。Swagger UI接入片段属于可选教程方案，未宣称当前生产服务已挂载UI。
+
+## 延伸阅读
+
+想结合本项目理解接口文档在需求设计、前后端联调、测试验收和交接中的作用，可以阅读[为什么要写接口文档？]({% post_url 2026-11-30-nextblog-why-api-documentation %})。
