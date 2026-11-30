@@ -80,3 +80,9 @@ pnpm build
 ## 本系列导航
 
 [总导航]({% post_url 2026-11-24-nextblog-zero-00-guide %}) · [上一篇]({% post_url 2026-11-24-nextblog-zero-17-theme %}) · [下一篇]({% post_url 2026-11-24-nextblog-zero-19-method-index %})
+
+
+## 2026-11-30 补充：接口文档与 Jest
+
+- [Swagger/OpenAPI：完整15个接口定义与Session、CSRF调试]({% post_url 2026-11-30-nextblog-swagger-openapi %})
+- [Jest + Supertest：配置、完整代码与真实PostgreSQL测试]({% post_url 2026-11-30-nextblog-jest-supertest %})
