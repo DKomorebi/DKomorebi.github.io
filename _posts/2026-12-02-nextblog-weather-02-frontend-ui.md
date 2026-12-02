@@ -159,7 +159,7 @@ export default function WeatherRoute() {
 ```
 {% endraw %}
 
-配套样式全部追加在 `src/app/globals.css` 末尾的 `.weather-*` 区块中，在 `760px` 以下自动切换为移动端两列自适应布局。
+配套样式已全面重构为 Tailwind CSS v4 原子类（详见[全站 Tailwind CSS v4 重构笔记]({% post_url 2026-12-02-nextblog-tailwind-v4-full-refactor %})），在 `760px` / `md` 断点以下自动切换为移动端自适应布局。
 
 ## 4. 拉取代码后的完整验收清单
 
