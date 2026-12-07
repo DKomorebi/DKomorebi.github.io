@@ -26,7 +26,7 @@ mindmap2: false
 4. [页面详设与时序图篇]({% post_url 2026-12-08-nextblog-report-03-pages-and-sequence-diagrams %})：全站 11 个页面结构、接口调用矩阵与 10+ 张 Mermaid 交互时序图
 5. [组件与功能函数篇]({% post_url 2026-12-08-nextblog-report-04-components-and-functions %})：前端 16 个组件剖析（Tiptap / Mermaid / 氛围层 / 主题动效）与全栈函数速查手册
 6. [视觉、安全与测试篇]({% post_url 2026-12-08-nextblog-report-05-engineering-quality-and-testing %})：Tailwind CSS v4 双主题体系、OWASP 安全核对清单、自动化测试与 Roadmap
-7. [项目汇报 PPT 全案]({% post_url 2026-12-08-nextblog-report-06-ppt-presentation-guide %})：PPT 制作思路、视觉规范、18 页逐页大纲与讲者话术、Live Demo 剧本与评审 Q&A
+7. [项目汇报 PPT 全案]({% post_url 2026-12-08-nextblog-report-06-ppt-presentation-guide %})：以「学习历程 × 问题解决能力」为主线的 16 页答辩蓝图、6 大排障案例、讲者话术、问题导向型 Demo 与 Q&A 应答库
 
 ---
 
