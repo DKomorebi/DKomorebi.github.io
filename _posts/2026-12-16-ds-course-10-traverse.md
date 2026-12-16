@@ -35,66 +35,121 @@ mindmap2: false
 |后序，左右根|DEB|FC|DEBFCA|
 |层序，从上到下逐层读|第二层 B|第二层 C|ABCDEF|
 
-## 递归在等什么
+## 把课上的 DLR、LDR、LRD 写成函数
 
-程序把同一棵树走三次，order 分别取 1、2、3，每次只在指定的位置输出。以中序为例，调用 `walk(&a, 2)` 时先进入 B。此时 A 暂停，记住“回来后输出 A”。B 同样等待 D。D 的左孩子为空，输出 D，右孩子也为空，返回 B。接着输出 B，走 E，才回到 A。空指针直接返回保证每条路都会停。
+12 月 4 日第 2 段演示中序 LDR。D 表示访问当前根，L 和 R 表示完整遍历左、右子树。第 4 段约 11:49 的程序用 bnode 表示结点，data 存字符，lch 和 rch 是两个孩子指针。这里把图里的六个结点直接连接起来，集中练习遍历。
+
+以 inOrder 为例，到 A 时先调左边 B，B 再调 D。D 左孩子为空，返回后输出 D，再走空的右孩子。回到 B 输出 B，接着走 E，最后返回 A 输出 A。函数调用要记住下一步该回到哪一行。把输出移到两次递归之前就是先序，移到最后就是后序。
 
 {% raw %}
 ```c
 #include <stdio.h>
+#include <stdlib.h>
+#define maxsize 30
 
-#define CAP 6
-typedef struct Node {
-    char x;
-    struct Node *l, *r;
-} Node;
+typedef struct node{
+    char data;
+    struct node *lch,*rch;
+}bnode;
+typedef struct{
+    bnode *elem[maxsize];
+    int front,rear;
+}SeQueue;
+int depth=0;
 
-void walk(Node *p, int order) {
-    if (!p) return;
-    if (order == 1) putchar(p->x);
-    walk(p->l, order);
-    if (order == 2) putchar(p->x);
-    walk(p->r, order);
-    if (order == 3) putchar(p->x);
-}
-
-void inorder(Node *p) {
-    Node *s[CAP];
-    int top = 0;
-    while (p || top) {
-        while (p) {
-            s[top++] = p;
-            p = p->l;
-        }
-        p = s[--top];
-        putchar(p->x);
-        p = p->r;
-    }
-}
-
-void level(Node *root) {
-    Node *q[CAP];
-    int front = 0, rear = 0;
-    if (root) q[rear++] = root;
-    while (front < rear) {
-        Node *p = q[front++];
-        putchar(p->x);
-        if (p->l) q[rear++] = p->l;
-        if (p->r) q[rear++] = p->r;
-    }
-}
-
-int main(void) {
-    Node d = {'D',NULL,NULL}, e = {'E',NULL,NULL}, f = {'F',NULL,NULL};
-    Node b = {'B',&d,&e}, c = {'C',NULL,&f}, a = {'A',&b,&c};
-    for (int i = 1; i <= 3; ++i) {
-        walk(&a, i);
-        putchar('\n');
-    }
-    inorder(&a);
-    putchar('\n');
-    level(&a);
+int main(void){
+    void preOrder(bnode *t);
+    void inOrder(bnode *t);
+    void postOrder(bnode *t);
+    void preOrder2(bnode *t);
+    void levelOrder(bnode *t);
+    void depthOrder(bnode *t,int h);
+    bnode d={'D',NULL,NULL},e={'E',NULL,NULL},f={'F',NULL,NULL};
+    bnode b={'B',&d,&e},c={'C',NULL,&f},a={'A',&b,&c};
+    bnode *bt=&a;
+    preOrder(bt); printf("\n");
+    inOrder(bt); printf("\n");
+    postOrder(bt); printf("\n");
+    preOrder2(bt); printf("\n");
+    levelOrder(bt); printf("\n");
+    depthOrder(bt,1);
+    printf("%d\n",depth);
     return 0;
+}
+
+void preOrder(bnode *t){
+    if(t!=NULL){
+        printf("%c",t->data);
+        preOrder(t->lch);
+        preOrder(t->rch);
+    }
+}
+
+void inOrder(bnode *t){
+    if(t!=NULL){
+        inOrder(t->lch);
+        printf("%c",t->data);
+        inOrder(t->rch);
+    }
+}
+
+void postOrder(bnode *t){
+    if(t!=NULL){
+        postOrder(t->lch);
+        postOrder(t->rch);
+        printf("%c",t->data);
+    }
+}
+
+void depthOrder(bnode *t,int h){
+    if(t!=NULL){
+        if(h>depth) depth=h;
+        depthOrder(t->lch,h+1);
+        depthOrder(t->rch,h+1);
+    }
+}
+
+void preOrder2(bnode *t){
+    bnode *q=t,*s[30];
+    int top=-1;
+    while(q!=NULL || top!=-1){
+        while(q!=NULL){
+            if(top==29) exit(EXIT_FAILURE);
+            printf("%c",q->data);
+            s[++top]=q;
+            q=q->lch;
+        }
+        q=s[top--];
+        q=q->rch;
+    }
+}
+
+void initQueue(SeQueue *q){
+    q->front=q->rear=0;
+}
+
+void EnQueue(SeQueue *q,bnode *p){
+    if((q->rear+1)%maxsize==q->front) exit(EXIT_FAILURE);
+    q->rear=(q->rear+1)%maxsize;
+    q->elem[q->rear]=p;
+}
+
+bnode *DeQueue(SeQueue *q){
+    if(q->front==q->rear) return NULL;
+    q->front=(q->front+1)%maxsize;
+    return q->elem[q->front];
+}
+
+void levelOrder(bnode *t){
+    SeQueue Q;
+    initQueue(&Q);
+    if(t!=NULL) EnQueue(&Q,t);
+    while(Q.front!=Q.rear){
+        bnode *p=DeQueue(&Q);
+        printf("%c",p->data);
+        if(p->lch!=NULL) EnQueue(&Q,p->lch);
+        if(p->rch!=NULL) EnQueue(&Q,p->rch);
+    }
 }
 ```
 {% endraw %}
@@ -105,17 +160,32 @@ int main(void) {
 ABDECF
 DBEACF
 DEBFCA
-DBEACF
+ABDECF
 ABCDEF
+3
 ```
 
-## 把调用栈画成普通栈
+## 把递归先序改写成 preOrder2
 
-中序先把 A、B、D 压栈。左边走空，弹出 D 记录它。D 右边也空，弹出 B，转去 B 的右子树 E。E 弹出后栈里还有 A。外层条件必须用“或”，因为指针走空时，栈里可能还有待访问的祖先。反过来弹出 A 后栈暂时空了，但 C 还没走。
+第一行和第四行应当完全相同。实录中用了指针数组 s[30]，top 从 −1 开始。这里补全循环，用 q 表示即将访问的结点。
 
-层序用队列存已经发现、尚未展开的结点。队列变化是 [A] → [B,C] → [C,D,E] → [D,E,F] → [E,F] → [F] → 空。每次取队头，把孩子按从左到右追加到队尾，下一层就不会跑到本层前面。
+|当前动作|栈底到栈顶|已输出|
+|---|---|---|
+|沿左链一路访问并压栈|A B D|ABD|
+|D 没有右孩子，继续弹出 B|A|ABD|
+|走 B 的右边 E，访问后入栈|A E|ABDE|
+|弹 E，再弹 A，转去右边 C|空|ABDE|
+|访问 C，左空，弹 C 转向 F，访问 F|F|ABDECF|
 
-四种遍历时间都是 O(n)。不计输出，递归和中序栈最多保留 O(h) 层。队列可能混有相邻两层，最宽层有 w 个结点时空间为 O(w)。这里 O(h) 和 O(w) 描述同时有效的元素数。本例直接按总结点数预留两个指针数组，每个数组实际分配 O(n) 空间。队尾只增不回绕，每个结点只入队一次。换更大的树时要把 CAP 至少调到结点总数。
+q 为空时，栈里可能还有没处理右子树的祖先。反过来，A 弹出时栈已空，但 q 正要走向 C。故外层循环用“或”。若要改成非递归中序，把打印移到弹出之后、走向右孩子之前即可。
+
+## 层序为什么要保存指针
+
+12 月 4 日第 3 段约 43:19 的入队操作先移动 rear，再保存 p。这里让 DeQueue 返回结点指针，取出后才能沿 lch、rch 找到孩子。队列依次为 [A] → [B,C] → [C,D,E] → [D,E,F] → [E,F] → [F] → 空。队头指针的下标要先加一取余才是待读位置。
+
+depthOrder 从根的第 1 层出发，每深入一层把 h 加一，见到更大层号便更新 depth。空树不更新。若要在同一次运行里测第二棵树，要先将 depth 重置为 0。
+
+每种遍历的时间均为 O(n)。深度优先需要 O(h) 个栈位置，层序所需队列空间为 O(w)，h 为高度，w 为最大层宽。这里数组固定，栈可放 30 个指针，循环队列可放 29 个，超出会终止。
 
 ## 遍历测验常见逆问题
 

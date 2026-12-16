@@ -18,7 +18,7 @@ mindmap2: false
 
 [返回系列目录]({% post_url 2026-12-16-ds-course-00-guide %})
 
-先写清题设。无向图的邻接表为 A→BC，B→ADE，C→AE，D→B，E→BC，F→空。箭头只表示列出邻居。每行按字母升序，起点 A，一块访问结束后从最小的未访问顶点重新开始。
+这是配套自写的遍历练习，按课件 7.3 的主题组织。先写清题设。无向图的邻接表为 A→BC，B→ADE，C→AE，D→B，E→BC，F→空。箭头只表示列出邻居。每行按字母升序，起点 A，一块访问结束后从最小的未访问顶点重新开始。
 
 ## 深度优先 DFS 怎样回头
 
@@ -66,19 +66,19 @@ void dfs(int u) {
 }
 
 void bfs(int start) {
-    int q[N], front = 0, rear = 0;
+    int q[N], front = -1, rear = -1;
     for (int i = 0; i < N; ++i) dist[i] = parent[i] = -1;
     dist[start] = 0;
-    q[rear++] = start;
+    q[++rear] = start;
     while (front < rear) {
-        int u = q[front++];
+        int u = q[++front];
         putchar('A'+u);
         for (int i = 0; g[u][i] != -1; ++i) {
             int v = g[u][i];
             if (dist[v] != -1) continue;
             dist[v] = dist[u] + 1;
             parent[v] = u;
-            q[rear++] = v;
+            q[++rear] = v;
         }
     }
 }
@@ -114,7 +114,7 @@ ABCDE
 ABE
 ```
 
-每行邻居用 −1 结束，编号 0 留给 A。这里最多有三个邻居，故每行留四格。换图时要为最长一行和结束标记留足空间。队列用递增下标记录入队和出队，每个顶点最多入队一次，N 格就够。最后把从终点往回找到的编号依次放入 path，再从尾到头打印。
+每行邻居用 −1 结束，编号 0 留给 A。这里最多有三个邻居，故每行留四格。换图时要为最长一行和结束标记留足空间。这里沿用第三章普通顺序队列，front 和 rear 初值均为 −1。`q[++rear]` 先前进再写，`q[++front]` 先前进再读，每个顶点最多入队一次，N 格就够。最后把从终点往回找到的编号依次放入 path，再从尾到头打印。
 
 ## 为什么程序第二行没有 F
 

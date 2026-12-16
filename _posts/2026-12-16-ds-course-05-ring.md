@@ -18,6 +18,8 @@ mindmap2: false
 
 [返回系列目录]({% post_url 2026-12-16-ds-course-00-guide %})
 
+第三章实录开头复习的循环链表示意可用 head、tail 来读。下面以带头结点为约定，双链表程序是补充练习。
+
 单链表沿 next 一直走会遇到空指针。现在做两个独立改动。第一，把尾部连回头部，解决反复轮转的问题。第二，每个结点多存一个前驱，解决向前走的问题。可以只改其中一个，也可以同时改。
 
 ## 四种画法
@@ -42,16 +44,16 @@ mindmap2: false
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct Node {
-    int x;
-    struct Node *prev, *next;
-} Node;
+typedef struct dnode {
+    int data;
+    struct dnode *prev, *next;
+} dnode;
 
-Node *insertAfter(Node *p, int x) {
-    Node *q = p->next;
-    Node *s = malloc(sizeof *s);
+dnode *insertAfter(dnode *p, int x) {
+    dnode *q = p->next;
+    dnode *s = (dnode *)malloc(sizeof(dnode));
     if (!s) exit(EXIT_FAILURE);
-    s->x = x;
+    s->data = x;
     s->prev = p;
     s->next = q;
     p->next = s;
@@ -59,9 +61,9 @@ Node *insertAfter(Node *p, int x) {
     return s;
 }
 
-int erase(Node *h, Node *s) {
+int erase(dnode *h, dnode *s) {
     if (!s || s == h) return 0;
-    Node *p = s->prev, *q = s->next;
+    dnode *p = s->prev, *q = s->next;
     p->next = q;
     q->prev = p;
     free(s);
@@ -69,12 +71,12 @@ int erase(Node *h, Node *s) {
 }
 
 int main(void) {
-    Node h = {0, NULL, NULL};
+    dnode h = {0, NULL, NULL};
     h.prev = h.next = &h;
-    Node *a = insertAfter(&h, 10);
-    Node *b = insertAfter(a, 30);
-    Node *mid = insertAfter(a, 20);
-    for (Node *p = h.prev; p != &h; p = p->prev) printf("%d ", p->x);
+    dnode *a = insertAfter(&h, 10);
+    dnode *b = insertAfter(a, 30);
+    dnode *mid = insertAfter(a, 20);
+    for (dnode *p = h.prev; p != &h; p = p->prev) printf("%d ", p->data);
     putchar('\n');
     erase(&h, mid);
     printf("%d ", a->next == b && b->prev == a);

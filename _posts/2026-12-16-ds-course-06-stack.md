@@ -31,61 +31,111 @@ mindmap2: false
 
 ## 栈顶到底指哪一格
 
-栈只在同一端插入和删除，所以最后进入的先离开。下面 top 记下一空位，初值 0，满时为容量，栈顶元素在 top−1。若教材把 top 定义为最后一个有效下标，初值改为 −1，满时为容量减一。把两个版本的空表条件和自增顺序混用，就会漏掉第一个格子。
+栈只在同一端插入和删除，所以最后进入的先离开。对照 11 月 13 日第 1 段实录开头，SqStack 的两个成员为 elem[MAXSIZE] 和 top，MAXSIZE 为 6。top 表示当前栈顶元素的下标，空栈为 −1，满栈为 5。元素个数始终是 top+1。申请一次 sizeof(SqStack) 就已经有了六格空间。
+
+|动作|操作前 top|访问的格子|操作后 top|
+|---|---|---|---|
+|压入 7|−1|先加到 0，写 elem[0]|0|
+|压入 9|0|先加到 1，写 elem[1]|1|
+|弹出|1|先读 elem[1] 得 9|0|
+|弹出|0|先读 elem[0] 得 7|−1|
+
+把先后顺序记反，第一次入栈就会写到 elem[−1]。到第六个元素时 top 为 5，所以判满不能等到 6。
+
+## 先做进制转换，再看行编辑
+
+沿用实录中的函数名 convention 和带参数的 pushStack1。这里用固定的 13 演示十进制转二进制。13 除以 2 商 6 余 1，6 除以 2 商 3 余 0，3 除以 2 商 1 余 1，1 除以 2 商 0 余 1。余数按 1、0、1、1 压入，弹出得到 1101。用 do 循环能让输入 0 时也压入一次。六格只够转换 0 到 63，若改大数字应先扩大容量。
+
+课堂还声明了从输入读取数据的 pushStack。为了便于核对输出，下面用 pushStack1 逐个传值。popStack 把取出的数字打印出来，后面两个应用只需丢弃字符，所以直接减 top。
 
 链栈可用单链表首元充当栈顶，入栈做头插，出栈做头删，均为 O(1)。选尾端作栈顶又没有前驱指针时，出栈会退化为线性查找。
 
 {% raw %}
 ```c
 #include <stdio.h>
+#include <stdlib.h>
+#define MAXSIZE 6
 
-#define CAP 64
-typedef struct { char a[CAP]; int top; } Stack;
+typedef struct{
+    int elem[MAXSIZE];
+    int top;
+}SqStack;
 
-int push(Stack *s, char c) {
-    if (s->top == CAP) return 0;
-    s->a[s->top++] = c;
-    return 1;
+int main(void){
+    void initStack(SqStack *s);
+    void pushStack1(SqStack *s,int x);
+    void popStack(SqStack *s);
+    void convention(SqStack *s);
+    void LineEdit(SqStack *s,const char *line);
+    int Match(SqStack *s,const char *line);
+    SqStack *s;
+    s=(SqStack *)malloc(sizeof(SqStack));
+    if(s==NULL) return 1;
+    initStack(s);
+    convention(s);
+    LineEdit(s,"ab#cd@ef#g");
+    const char *test[]={"([])","([)]","]","(("};
+    for(int i=0;i<4;i++) printf("%d",Match(s,test[i]));
+    free(s);
+    return 0;
 }
 
-int pop(Stack *s, char *c) {
-    if (!s->top) return 0;
-    *c = s->a[--s->top];
-    return 1;
+void initStack(SqStack *s){
+    s->top=-1;
 }
 
-void edit(const char *line) {
-    Stack s = {0};
-    char old;
-    for (int i = 0; line[i]; ++i) {
-        char c = line[i];
-        if (c == '#') pop(&s, &old);
-        else if (c == '@') s.top = 0;
-        else if (!push(&s, c)) { puts("overflow"); return; }
+void pushStack1(SqStack *s,int x){
+    if(s->top<MAXSIZE-1){
+        s->top++;
+        s->elem[s->top]=x;
+    }else printf("error\n");
+}
+
+void popStack(SqStack *s){
+    if(s->top!=-1){
+        printf("%d",s->elem[s->top]);
+        s->top--;
+    }else printf("error\n");
+}
+
+void convention(SqStack *s){
+    int n=13;
+    do{
+        pushStack1(s,n%2);
+        n=n/2;
+    }while(n>0);
+    while(s->top!=-1) popStack(s);
+    printf("\n");
+}
+
+void LineEdit(SqStack *s,const char *line){
+    initStack(s);
+    for(int i=0;line[i];i++){
+        int x=line[i];
+        if(x=='#'){
+            if(s->top!=-1) s->top--;
+        }else if(x=='@') initStack(s);
+        else if(s->top==MAXSIZE-1){ puts("overflow"); return; }
+        else pushStack1(s,x);
     }
-    for (int i = 0; i < s.top; ++i) putchar(s.a[i]);
-    putchar('\n');
+    for(int i=0;i<=s->top;i++) putchar(s->elem[i]);
+    printf("\n");
 }
 
-int balanced(const char *line) {
-    Stack s = {0};
-    for (int i = 0; line[i]; ++i) {
-        char c = line[i], x;
-        if (c == '(' || c == '[') {
-            if (!push(&s, c)) return 0;
-        } else if (c == ')' || c == ']') {
-            if (!pop(&s, &x)) return 0;
-            if (x != (c == ')' ? '(' : '[')) return 0;
+int Match(SqStack *s,const char *line){
+    initStack(s);
+    for(int i=0;line[i];i++){
+        int c=line[i];
+        if(c=='(' || c=='['){
+            if(s->top==MAXSIZE-1) return 0;
+            pushStack1(s,c);
+        }else if(c==')' || c==']'){
+            if(s->top==-1) return 0;
+            if(s->elem[s->top]!=(c==')'?'(':'[')) return 0;
+            s->top--;
         }
     }
-    return s.top == 0;
-}
-
-int main(void) {
-    edit("ab#cd@ef#g");
-    const char *tests[] = {"([])", "([)]", "]", "(("};
-    for (int i = 0; i < 4; ++i) printf("%d", balanced(tests[i]));
-    return 0;
+    return s->top==-1;
 }
 ```
 {% endraw %}
@@ -93,17 +143,18 @@ int main(void) {
 预期输出
 
 ```text
+1101
 eg
 1000
 ```
 
-`for (int i = 0; line[i]; ++i)` 逐个检查字符，遇到字符串末尾的 `\0` 就停止。栈内的字符没有专门追加结束符，所以输出时要按 top 计数逐个打印。
+`for(int i=0;line[i];i++)` 逐个检查字符，遇到字符串末尾的 `\0` 就停止。栈内的字符没有专门追加结束符，所以输出时要从 0 打印到 top，包含 top。
 
 ## 两种应用共用同一个栈，空栈的含义不同
 
 退格遇到空行可以忽略。匹配右括号时栈空，说明没有可配对的左括号，必须判错。遇到 ([)] 时，前两步依次压入 ( 和 [，第三步读到 )，它必须与最近的 [ 比较，类型不匹配。仅统计左右括号数量无法发现交叉。
 
-扫描完仍有左括号也失败。程序只处理两类括号，假设同时未闭合的括号不超过 64 个，超限会返回失败。实际处理任意长表达式可改用动态栈并区分容量错误。扫描 n 个字符的时间为 O(n)，所需栈容量由最大嵌套深度决定。行编辑输出从底到顶读取，连续 pop 会把正文倒过来。
+扫描完仍有左括号也失败。程序只处理两类括号，假设同时未闭合的括号不超过 6 个，超限会返回失败。实际处理任意长表达式可改用动态栈并区分容量错误。扫描 n 个字符的时间为 O(n)，所需栈容量由最大嵌套深度决定。行编辑输出从底到顶读取，连续弹栈会把正文倒过来。
 
 ## 判断出栈次序的通用做法
 

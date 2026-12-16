@@ -18,81 +18,146 @@ mindmap2: false
 
 [返回系列目录]({% post_url 2026-12-16-ds-course-00-guide %})
 
-把单链表通讯录作业中的 SListPushBack、SListDelete 和 SListDestroy 放在一起看，会发现它们都在处理一件事。**从头出发，还能沿 next 找到哪些结点？** 画箭头比记赋值语句更可靠。
+对照 10 月 16 日第 2 段实录开头和约 26 分 42 秒。先把纸分成两行，上面画链表，下面只写 p、q、s 指向哪个结点。老师的 insertI 用两个指针一起走，insertI2 则只保留前驱。
 
-## 三个名字先分清
+## 头指针和第一个人
 
-```text
-head → H → [10] → [20] → [30] → NULL
-           ↑
-         首元结点
-```
+~~~text
+head → H → 10 → 20 → 30 → NULL
+       q    p
+~~~
 
-head 是指针，H 是不计入表长的头结点，10 所在结点才是第一个数据结点。空表仍有 H，只是 H 的 next 为空。没有头结点的版本则用空头指针表示空表。下面用局部变量 h 存 H，&h 取它的地址，p->next 等价于 (*p).next。
+head 保存头结点 H 的地址。H 不算数据，第一项是 head->next 指向的 10。空表里 H 依然存在，只需要 head->next 为空。实录把 struct node 简写成 lnode，小写 l 是字母。下面用标准 NULL 表示课上定义的 null。
 
-## 在 10 和 20 之间插入 15
+## 建表为什么有两种顺序
 
-令 p 指向 10，s 指向新结点。先令 s 的 next 指向原来的 20，再把 p 的 next 改成 s。若交换这两步，p 的 next 已经是 s，第二步会让 s 指向自己，后半段也丢了。按位插入时让 p 从 H 出发走 i−1 步，途中走到空指针说明越界。
-
-删除也要找到前驱。若删 20，保留指向 20 的 q，把前驱连到 30，最后释放 q。先释放再读取 q 的 next 属于未定义行为，即使偶尔输出正确也不能依赖。
+输入 10、20、30，头插时每次都把新结点接在 H 后，结果依次为 10、20→10、30→20→10。尾插时让 r 一直指向最后一个，第一轮 r 指 H，结果与输入同序。下面用一组固定数据代替键盘输入。
 
 {% raw %}
 ```c
 #include <stdio.h>
 #include <stdlib.h>
+typedef struct node{
+    int data;
+    struct node *next;
+}lnode;
 
-typedef struct Node {
-    int x;
-    struct Node *next;
-} Node;
+int main(void){
+    void createFromHead(lnode *head);
+    void createFromTail(lnode *head);
+    void printList(lnode *head);
+    void insertI(lnode *head,int i);
+    void insertI2(lnode *head,int i);
+    void deleteI(lnode *head,int i);
+    void reverseList(lnode *head);
+    lnode *head;
+    head=(lnode *)malloc(sizeof(lnode));
+    if(head==NULL) return 1;
+    head->next=NULL;
+    createFromHead(head);
+    printList(head);
+    while(head->next) deleteI(head,1);
+    createFromTail(head);
+    printList(head);
+    insertI(head,2);
+    printList(head);
+    deleteI(head,2);
+    insertI2(head,4);
+    printList(head);
+    reverseList(head);
+    printList(head);
+    while(head->next) deleteI(head,1);
+    free(head);
+    return 0;
+}
 
-Node *after(Node *p, int x) {
-    Node *s = malloc(sizeof *s);
-    if (!s) exit(EXIT_FAILURE);
-    s->x = x;
-    s->next = p->next;
-    p->next = s;
+lnode *newNode(int x){
+    lnode *s=(lnode *)malloc(sizeof(lnode));
+    if(s==NULL) exit(EXIT_FAILURE);
+    s->data=x;
+    s->next=NULL;
     return s;
 }
 
-int eraseFirst(Node *head, int x) {
-    Node *p = head;
-    while (p->next && p->next->x != x) p = p->next;
-    if (!p->next) return 0;
-    Node *q = p->next;
-    p->next = q->next;
-    free(q);
-    return 1;
-}
-
-void reverseList(Node *head) {
-    Node *cur = head->next, *prev = NULL;
-    while (cur) {
-        Node *rest = cur->next;
-        cur->next = prev;
-        prev = cur;
-        cur = rest;
+void createFromHead(lnode *head){
+    for(int x=10;x<=30;x+=10){
+        lnode *s=newNode(x);
+        s->next=head->next;
+        head->next=s;
     }
-    head->next = prev;
 }
 
-void show(Node *p) {
-    for (; p; p = p->next) printf("%d ", p->x);
-    putchar('\n');
+void createFromTail(lnode *head){
+    lnode *r=head;
+    for(int x=10;x<=30;x+=10){
+        lnode *s=newNode(x);
+        r->next=s;
+        r=s;
+    }
 }
 
-int main(void) {
-    Node h = {0, NULL};
-    Node *tail = &h;
-    for (int x = 10; x <= 30; x += 10) tail = after(tail, x);
-    after(h.next, 15);
-    eraseFirst(&h, 20);
-    show(h.next);
-    reverseList(&h);
-    show(h.next);
-    while (h.next) eraseFirst(&h, h.next->x);
-    printf("%d\n", eraseFirst(&h, 99));
-    return 0;
+void printList(lnode *head){
+    lnode *p=head->next;
+    while(p){
+        printf("%d ",p->data);
+        p=p->next;
+    }
+    printf("\n");
+}
+
+void insertI(lnode *head,int i){
+    lnode *p,*q,*s;
+    int x=11,k=1;
+    if(i<1) return;
+    p=head->next;
+    q=head;
+    while(p && k<i){
+        q=p;
+        p=p->next;
+        k++;
+    }
+    if(p){
+        s=newNode(x);
+        s->next=p;
+        q->next=s;
+    }
+}
+
+void insertI2(lnode *head,int i){
+    lnode *q=head,*s;
+    int k=1,x=11;
+    if(i<1) return;
+    while(q->next && k<i){
+        q=q->next;
+        k++;
+    }
+    if(k==i){
+        s=newNode(x);
+        s->next=q->next;
+        q->next=s;
+    }
+}
+
+void deleteI(lnode *head,int i){
+    lnode *q=head,*p;
+    if(i<1) return;
+    for(int k=1;q->next && k<i;k++) q=q->next;
+    if(q->next){
+        p=q->next;
+        q->next=p->next;
+        free(p);
+    }
+}
+
+void reverseList(lnode *head){
+    lnode *p=head->next,*q;
+    head->next=NULL;
+    while(p){
+        q=p->next;
+        p->next=head->next;
+        head->next=p;
+        p=q;
+    }
 }
 ```
 {% endraw %}
@@ -100,31 +165,30 @@ int main(void) {
 预期输出
 
 ```text
-10 15 30
-30 15 10
-0
+30 20 10
+10 20 30
+10 11 20 30
+10 20 30 11
+11 30 20 10
 ```
 
-## 申请和归还结点空间
+## 两种插入的关键差别
 
-`malloc(sizeof *s)` 按一个完整结点的大小申请内存。`sizeof s` 只计算指针本身的大小，通常装不下整个结点。申请失败会返回 NULL，示例用 exit 终止程序。成功后要自己写入数据和后继，因为 malloc 不会自动把成员初始化为零。删除时只对申请来的结点调用一次 free。
+|插到第 2 位|k|q|p|
+|---|---|---|---|
+|出发|1|H|10|
+|走一次|2|10|20|
+|接入后|2|10|20|
 
-## 反转逐轮追踪
+现在 s 指向新申请的 11。先让 s 指向 p，再让 q 指向 s。第一种写法保留实录里的 if(p)，需要原来第 i 项存在。当 i=4 时 p 已为空，无法追加。第二种只看前驱能否找到，这里补上 k==i 的判断，让它能处理空表首插和表尾追加。i=5 时 k 停在 4，拒绝越界。
 
-|轮次结束|prev 开始的已反转段|cur 开始的待处理段|
-|---|---|---|
-|初始|空|10→15→30|
-|1|10|15→30|
-|2|15→10|30|
-|3|30→15→10|空|
+## 删除、反转和释放
 
-每轮从右边取一个放到左边最前。rest 保存右边剩余部分的入口，否则一改箭头就找不到 15。最后把 H 接到 prev。空表跳过循环，单元素只改一次指向，都无需特殊分支。总时间 O(n)，额外只有固定几个指针。
+deleteI 先保留被删结点 p，再让 q 绕过它，最后 free(p)。先释放再读 p->next 会访问失效内存。newNode 是为减少重复而抽出的辅助函数。两种建表函数都从空表开始，示例先删净原数据才再次建表。头结点也是 malloc 申请的，所以最后单独 free(head)。
 
-## 从作业延伸的三个问题
+反转可以看成把每个旧结点重新头插。第一次把 10 接到空表，第二次把 20 放到 10 前，旧表剩 30→11。每次必须先用 q 保留后继。只改变指针，无需申请第二批结点。
 
-1. **每次都从头找尾巴会怎样？** 建 n 个结点要走 0+1+…+(n−1) 步。保留 tail 后每次常数步，总计 O(n)。示例的 tail 只在建表时有效。若反转后仍要尾插，原首元变成新尾，空表则把尾指针设回 H。
-2. **链表删除一定 O(1) 吗？** 已知前驱时改链是常数时间，按值找前驱最坏要看 n 个。清空循环每次删第一个，查找立即命中，总计 O(n)。h 是局部变量，不能对它调用 free。
-3. **怎样删除所有相邻重复的 20？** 每次检查 p 的下一个。删掉它后让 p 原地再查，只有不删时才前进。拿 H→20→20→30 验算，若一删就移动会漏掉第二个。
+**自测** 若每次尾插都重新从 head 找最后一个结点，建表总时间为 O(n²)。保留 r 后只要 O(n)。按位插删最坏 O(n)，找到前驱后改链 O(1)。整表反转 O(n)，辅助空间 O(1)。
 
 ---
 
