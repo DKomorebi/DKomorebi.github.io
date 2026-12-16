@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "从一张树图数边、算高度、推导叶子数，辨别满二叉树与完全二叉树。"
-keywords: "数据结构, C++, 6.1 树、二叉树与存储方式"
+keywords: "数据结构, C, 6.1 树、二叉树与存储方式"
 cover: null
 mermaid: false
 sequence: false
@@ -51,26 +51,31 @@ A 是根，B、C 是兄弟，B 的子树包含 B、D、E。E 的祖先有 B、A�
 国内教材常称每层都填满的二叉树为满二叉树。完全二叉树允许最后一层不满，但必须从左到右连续填。以 1 为根下标，结点 i 的左右孩子在 2i 和 2i+1，非根的父亲在 i/2 向下取整。示例 F 在 7，6 为空，所以这棵树不完全。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <string>
-using namespace std;
-int main() {
-    for (string tree : {".ABCDE.F", ".ABCDEF"}) {
-        bool gap = false, complete = true;
-        int leaves = 0, two = 0;
-        auto exists = [&](size_t i) {
-            return i < tree.size() && tree[i] != '.';
-        };
-        for (size_t i = 1; i < tree.size(); ++i) {
-            if (!exists(i)) { gap = true; continue; }
-            if (gap) complete = false;
-            int degree = exists(2*i) + exists(2*i+1);
-            if (degree == 0) ++leaves;
-            if (degree == 2) ++two;
-        }
-        cout << complete << ' ' << leaves << ' ' << two << endl;
+```c
+#include <stdio.h>
+
+int exists(const char tree[], int n, int i) {
+    return i <= n && tree[i] != '.';
+}
+
+void check(const char tree[]) {
+    int n = 0;
+    while (tree[n+1] != '\0') ++n;
+    int gap = 0, complete = 1, leaves = 0, two = 0;
+    for (int i = 1; i <= n; ++i) {
+        if (!exists(tree, n, i)) { gap = 1; continue; }
+        if (gap) complete = 0;
+        int degree = exists(tree, n, 2*i) + exists(tree, n, 2*i+1);
+        if (degree == 0) ++leaves;
+        if (degree == 2) ++two;
     }
+    printf("%d %d %d\n", complete, leaves, two);
+}
+
+int main(void) {
+    check(".ABCDE.F");
+    check(".ABCDEF");
+    return 0;
 }
 ```
 {% endraw %}
@@ -82,7 +87,7 @@ int main() {
 1 3 2
 ```
 
-第 0 格固定不用，点代表空位。程序假定输入是一棵合法树的数组表示，gap 一旦变真，后续再遇到结点就有缺口。两个布尔值相加统计孩子数。两棵树叶子数一样，完全性却不同。
+两个示例都保留了首字符作为占位。循环从下标 1 扫描到字符串结束标志，得到最大槽位编号 n。第 0 格固定不用，点代表空位。程序假定输入是一棵合法树的数组表示，gap 一旦变真，后续再遇到结点就有缺口。两个布尔值相加统计孩子数。两棵树叶子数一样，完全性却不同。
 
 完全二叉树编号连续，最后一个有孩子的结点是 ⌊n/2⌋，因为它至少要有左孩子。故 10 个结点时叶子编号 6 到 10，高度 4。若数组从 0 开始，左右孩子改成 2i+1、2i+2，不能混用。
 

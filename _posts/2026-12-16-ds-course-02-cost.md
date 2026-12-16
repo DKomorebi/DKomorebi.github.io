@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "从顺序查找的比较次数出发，推导三角形循环、折半与递归空间。"
-keywords: "数据结构, C++, 1.2 算法与复杂度"
+keywords: "数据结构, C, 1.2 算法与复杂度"
 cover: null
 mermaid: false
 sequence: false
@@ -35,19 +35,20 @@ mindmap2: false
 ## 三种循环一起测
 
 {% raw %}
-```cpp
-#include <iostream>
-using namespace std;
-int main() {
-    for (int n : {4, 8, 16}) {
+```c
+#include <stdio.h>
+
+int main(void) {
+    for (int n = 4; n <= 16; n *= 2) {
         int pairs = 0, halves = 0, work = 0;
         for (int i = 0; i < n; ++i)
             for (int j = i + 1; j < n; ++j) ++pairs;
         for (int k = n; k > 1; k /= 2) ++halves;
         for (int k = n; k > 0; k /= 2)
             for (int j = 0; j < k; ++j) ++work;
-        cout << n << ' ' << pairs << ' ' << halves << ' ' << work << endl;
+        printf("%d %d %d %d\n", n, pairs, halves, work);
     }
+    return 0;
 }
 ```
 {% endraw %}

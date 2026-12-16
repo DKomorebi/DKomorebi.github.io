@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "区分数据项、元素、逻辑关系、存储方式和抽象数据类型。"
-keywords: "数据结构, C++, 1.1 从通讯录理解数据结构"
+keywords: "数据结构, C, 1.1 从通讯录理解数据结构"
 cover: null
 mermaid: false
 sequence: false
@@ -47,30 +47,35 @@ mindmap2: false
 抽象数据类型（ADT）把数据对象、关系、允许的操作放在一起说明。先约定“按位取值”接受什么、失败时发生什么，再选择数组或链表。下面用数组实现，约定失败时保留原输出。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <string>
-#include <vector>
-using namespace std;
-struct Person { int id; string name; };
+```c
+#include <stdio.h>
 
-bool getAt(const vector<Person>& a, int pos, Person& out) {
-    if (pos < 1 || static_cast<size_t>(pos) > a.size()) return false;
-    out = a[pos - 1];
-    return true;
+typedef struct {
+    int id;
+    char name[16];
+} Person;
+
+int getAt(const Person a[], int n, int pos, Person *out) {
+    if (pos < 1 || pos > n || out == NULL) return 0;
+    *out = a[pos - 1];
+    return 1;
 }
-int findId(const vector<Person>& a, int id) {
-    for (size_t i = 0; i < a.size(); ++i)
-        if (a[i].id == id) return static_cast<int>(i + 1);
+
+int findId(const Person a[], int n, int id) {
+    for (int i = 0; i < n; ++i)
+        if (a[i].id == id) return i + 1;
     return 0;
 }
-int main() {
-    vector<Person> a = {{8,"Li"}, {3,"Wu"}, {6,"Ye"}};
-    Person p{};
-    if (getAt(a, 3, p)) cout << p.id << ' ';
-    cout << findId(a, 3) << ' ';
-    bool ok = getAt(a, 0, p);
-    cout << ok << ' ' << p.id;
+
+int main(void) {
+    Person a[] = {{8,"Li"}, {3,"Wu"}, {6,"Ye"}};
+    int n = sizeof a / sizeof a[0];
+    Person p = {0};
+    if (getAt(a, n, 3, &p)) printf("%d ", p.id);
+    printf("%d ", findId(a, n, 3));
+    int ok = getAt(a, n, 0, &p);
+    printf("%d %d\n", ok, p.id);
+    return 0;
 }
 ```
 {% endraw %}
@@ -83,10 +88,10 @@ int main() {
 
 ## 读懂四个容易卡住的符号
 
-1. vector 是长度可以改变的连续数组。a.size() 返回元素个数。下标从 0 起，合法末下标比个数少 1。
-2. const 引用让函数读取原表，避免调用时复制整表。out 是可写引用，给它赋值会改变 main 中的 p。
-3. 逻辑或从左到右短路。负数和 0 先被拦住，之后才把正位序转成与长度一致的无符号类型。
-4. 返回值 0 在两个函数中含义不同。findId 用 0 表示没有该位序，getAt 用布尔假表示失败。最后仍输出 6，证明非法请求没有破坏上次结果。
+1. main 中的 `sizeof a` 是整个数组所占的字节数，除以一个元素的字节数得到 3。函数形参中的数组会调整为指针，因此把长度 n 一起传入。
+2. const 限制函数通过 a 改写记录。调用时传入 `&p`，函数中执行 `*out = a[pos-1]` 会把整条记录复制给 p，包括姓名数组。
+3. 逻辑或从左到右短路。位序越界或输出指针为空，函数就提前返回。只有通过检查才计算下标 pos−1。
+4. findId 用 0 表示没有该位序，getAt 用 0 表示失败、1 表示成功。最后仍输出 6，证明非法请求没有破坏上次结果。
 
 ## 合上代码再想
 

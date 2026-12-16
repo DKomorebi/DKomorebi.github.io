@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "先做题再核对过程，用错因定位需要重读的章节。"
-keywords: "数据结构, C++, 章节自测｜从绪论到图的 15 道推演题"
+keywords: "数据结构, C, 章节自测｜从绪论到图的 15 道推演题"
 cover: null
 mermaid: false
 sequence: false

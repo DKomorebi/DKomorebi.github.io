@@ -1,12 +1,12 @@
 ---
 layout: post
-title: "数据结构分章精讲｜导读｜从 C++ 基础补到树和图"
+title: "数据结构分章精讲｜导读｜从 C 基础补到树和图"
 date: 2026-12-16 10:00:00 +0800
 categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "按 2026 秋数据结构章节整理的自学路线、代码运行方法和练习索引。"
-keywords: "数据结构, C++, 导读｜从 C++ 基础补到树和图"
+keywords: "数据结构, C, 导读｜从 C 基础补到树和图"
 cover: null
 mermaid: false
 sequence: false
@@ -51,29 +51,39 @@ mindmap2: false
 
 ## 把第一段程序跑起来
 
-每个 C++ 代码块都是独立程序。任选一段保存成 main.cpp，使用支持 C++17 的编译器。在已装好 MinGW 的 Windows PowerShell 中进入文件所在目录执行下面两行。
+本系列只用课堂范围内的头文件。`stdio.h` 提供 printf、puts、putchar 等输出函数，`stdlib.h` 提供 malloc、free 和 exit。例题没有调用数学函数，因此无需引入 `math.h`。函数用整数 1 和 0 表示成功和失败，指针为空时写 NULL。
+
+每个 C 代码块都是独立程序。任选一段保存成 main.c，使用支持 C11 的编译器。在已装好 MinGW 的 Windows PowerShell 中进入文件所在目录执行下面两行。
 
 ```powershell
-g++ -std=c++17 -Wall -Wextra main.cpp -o main.exe
+gcc -std=c11 -Wall -Wextra main.c -o main.exe
 .\main.exe
 ```
 
 示例把输入写在 main 里，运行后直接对照输出。不要把两段含 main 的代码拼成一个文件。第一次先原样运行，第二次只改一处输入，运行前猜结果，第三次遮住核心循环自己写。若看不懂指针，先跑下面这段。
 
 {% raw %}
-```cpp
-#include <iostream>
-using namespace std;
-struct Node { int value; Node* next; };
-void change(int& x) { x += 1; }
-int main() {
-    Node b{20, nullptr};
-    Node a{10, &b};
-    Node* p = &a;
-    change(p->value);
-    cout << a.value << ' ';
+```c
+#include <stdio.h>
+
+typedef struct Node {
+    int value;
+    struct Node *next;
+} Node;
+
+void change(int *x) {
+    *x += 1;
+}
+
+int main(void) {
+    Node b = {20, NULL};
+    Node a = {10, &b};
+    Node *p = &a;
+    change(&p->value);
+    printf("%d ", a.value);
     p = p->next;
-    cout << p->value << ' ' << (p->next == nullptr);
+    printf("%d %d\n", p->value, p->next == NULL);
+    return 0;
 }
 ```
 {% endraw %}
@@ -84,9 +94,9 @@ int main() {
 11 20 1
 ```
 
-- Node 是自定义类型。a、b 是两个独立对象，next 存放另一个结点的地址。nullptr 表示不指向任何结点。
+- Node 是自定义类型。a、b 是两个独立对象，next 存放另一个结点的地址。NULL 表示不指向任何结点。
 - 声明中的星号表示 p 是指针。表达式 &a 取得 a 的地址。p 指向 a 时，p->value 与 a.value 表示同一个整数。
-- 参数 int& x 中的 & 表示引用。change 修改原来的整数，所以第一项为 11。若去掉 &，函数只修改副本，第一项仍是 10。
+- `change(&p->value)` 把整数字段的地址传给函数。形参 `int *x` 保存该地址，`*x += 1` 读写这个地址里的整数，所以第一项为 11。若改为传入整数值，函数只会拿到副本。
 - p 移到 b 后，a 仍在原位。末项 1 是比较成立的结果。此时再走一步就到了空指针，不能继续读取它的成员。
 
 ## 每道代码题都留一张草稿

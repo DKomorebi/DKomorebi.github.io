@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "从空表开始画双向箭头，用删除唯一结点检验四条连接是否正确。"
-keywords: "数据结构, C++, 2.3 循环链表、双链表与静态链表"
+keywords: "数据结构, C, 2.3 循环链表、双链表与静态链表"
 cover: null
 mermaid: false
 sequence: false
@@ -38,39 +38,50 @@ mindmap2: false
 用 p 和 q 表示一对相邻结点。插入 s 后，沿正方向应当是 p→s→q，反方向是 q→s→p。给新结点写两个邻居，再让旧邻居认识它。整个过程中先保存 q，就不怕覆盖 p 的后继。
 
 {% raw %}
-```cpp
-#include <iostream>
-using namespace std;
-struct Node { int x; Node *prev, *next; };
-Node* insertAfter(Node* p, int x) {
-    Node* q = p->next;
-    Node* s = new Node{x, p, q};
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int x;
+    struct Node *prev, *next;
+} Node;
+
+Node *insertAfter(Node *p, int x) {
+    Node *q = p->next;
+    Node *s = malloc(sizeof *s);
+    if (!s) exit(EXIT_FAILURE);
+    s->x = x;
+    s->prev = p;
+    s->next = q;
     p->next = s;
     q->prev = s;
     return s;
 }
-bool erase(Node* h, Node* s) {
-    if (!s || s == h) return false;
-    Node* p = s->prev;
-    Node* q = s->next;
+
+int erase(Node *h, Node *s) {
+    if (!s || s == h) return 0;
+    Node *p = s->prev, *q = s->next;
     p->next = q;
     q->prev = p;
-    delete s;
-    return true;
+    free(s);
+    return 1;
 }
-int main() {
-    Node h{0, nullptr, nullptr};
+
+int main(void) {
+    Node h = {0, NULL, NULL};
     h.prev = h.next = &h;
-    Node* a = insertAfter(&h, 10);
-    Node* b = insertAfter(a, 30);
-    Node* mid = insertAfter(a, 20);
-    for (Node* p = h.prev; p != &h; p = p->prev) cout << p->x << ' ';
-    cout << endl;
+    Node *a = insertAfter(&h, 10);
+    Node *b = insertAfter(a, 30);
+    Node *mid = insertAfter(a, 20);
+    for (Node *p = h.prev; p != &h; p = p->prev) printf("%d ", p->x);
+    putchar('\n');
     erase(&h, mid);
-    cout << (a->next == b && b->prev == a) << ' ';
+    printf("%d ", a->next == b && b->prev == a);
     erase(&h, a);
     erase(&h, b);
-    cout << (h.next == &h && h.prev == &h);
+    printf("%d\n", h.next == &h && h.prev == &h);
+    return 0;
 }
 ```
 {% endraw %}

@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "手推队尾回绕，推导判空、判满和长度公式，再用链队列处理最后一个元素。"
-keywords: "数据结构, C++, 3.2 队列、循环队列与链队列"
+keywords: "数据结构, C, 3.2 队列、循环队列与链队列"
 cover: null
 mermaid: false
 sequence: false
@@ -39,39 +39,46 @@ mindmap2: false
 
 ## 自己推公式
 
-没绕回时长度为 rear−front。绕回时先走到末端，再从 0 走到 rear，长度为 M−front+rear。合并成 (rear−front+M)%M。加 M 可以避免 C++ 中负数取余产生负下标。长度为 0 表示空，下一次前进会撞上队头表示满。
+没绕回时长度为 rear−front。绕回时先走到末端，再从 0 走到 rear，长度为 M−front+rear。合并成 (rear−front+M)%M。加 M 可以避免 C 中负数取余产生负下标。长度为 0 表示空，下一次前进会撞上队头表示满。
 
 {% raw %}
-```cpp
-#include <iostream>
-using namespace std;
-struct Queue {
-    static constexpr int M = 5;
-    char a[M]{};
-    int front = 0, rear = 0;
-    int size() const { return (rear - front + M) % M; }
-    bool push(char x) {
-        int next = (rear + 1) % M;
-        if (next == front) return false;
-        a[rear] = x;
-        rear = next;
-        return true;
-    }
-    bool pop(char& x) {
-        if (front == rear) return false;
-        x = a[front];
-        front = (front + 1) % M;
-        return true;
-    }
-};
-int main() {
-    Queue q;
+```c
+#include <stdio.h>
+
+#define M 5
+typedef struct { char a[M]; int front, rear; } Queue;
+
+int size(const Queue *q) {
+    return (q->rear - q->front + M) % M;
+}
+
+int push(Queue *q, char x) {
+    int next = (q->rear + 1) % M;
+    if (next == q->front) return 0;
+    q->a[q->rear] = x;
+    q->rear = next;
+    return 1;
+}
+
+int pop(Queue *q, char *x) {
+    if (q->front == q->rear) return 0;
+    *x = q->a[q->front];
+    q->front = (q->front + 1) % M;
+    return 1;
+}
+
+int main(void) {
+    Queue q = {0};
     char x;
-    for (char c : {'A','B','C','D'}) q.push(c);
-    q.pop(x); q.pop(x);
-    q.push('E'); q.push('F');
-    cout << q.front << ' ' << q.rear << ' ' << q.size() << ' ' << q.push('G') << endl;
-    while (q.pop(x)) cout << x;
+    for (char c = 'A'; c <= 'D'; ++c) push(&q, c);
+    pop(&q, &x);
+    pop(&q, &x);
+    push(&q, 'E');
+    push(&q, 'F');
+    int ok = push(&q, 'G');
+    printf("%d %d %d %d\n", q.front, q.rear, size(&q), ok);
+    while (pop(&q, &x)) putchar(x);
+    return 0;
 }
 ```
 {% endraw %}
@@ -88,30 +95,46 @@ CDEF
 保留一个头结点 H，队尾指针始终指向最后一个结点。空时尾指向 H，入队先接到尾部，再移动尾指针。出队删 H 后第一个。若删掉的恰好是尾结点，尾指针必须退回 H，否则下次入队会写到已释放的空间。
 
 {% raw %}
-```cpp
-#include <iostream>
-using namespace std;
-struct Node { int x; Node* next; };
-int main() {
-    Node h{0, nullptr};
-    Node* tail = &h;
-    auto push = [&](int x) {
-        tail->next = new Node{x, nullptr};
-        tail = tail->next;
-    };
-    auto pop = [&]() {
-        Node* p = h.next;
-        if (!p) return false;
-        h.next = p->next;
-        if (tail == p) tail = &h;
-        cout << p->x << ' ';
-        delete p;
-        return true;
-    };
-    push(7); pop();
-    push(8); push(9);
-    while (pop()) {}
-    cout << (tail == &h);
+```c
+#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct Node {
+    int x;
+    struct Node *next;
+} Node;
+typedef struct { Node h; Node *tail; } Queue;
+
+void push(Queue *q, int x) {
+    Node *p = malloc(sizeof *p);
+    if (!p) exit(EXIT_FAILURE);
+    p->x = x;
+    p->next = NULL;
+    q->tail->next = p;
+    q->tail = p;
+}
+
+int pop(Queue *q, int *out) {
+    Node *p = q->h.next;
+    if (!p) return 0;
+    *out = p->x;
+    q->h.next = p->next;
+    if (q->tail == p) q->tail = &q->h;
+    free(p);
+    return 1;
+}
+
+int main(void) {
+    Queue q = {0};
+    q.tail = &q.h;
+    int x;
+    push(&q, 7);
+    if (pop(&q, &x)) printf("%d ", x);
+    push(&q, 8);
+    push(&q, 9);
+    while (pop(&q, &x)) printf("%d ", x);
+    printf("%d\n", q.tail == &q.h);
+    return 0;
 }
 ```
 {% endraw %}

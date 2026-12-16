@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "跟着一次函数调用读懂前中后序，用先序和中序反推树形。"
-keywords: "数据结构, C++, 6.1 遍历篇｜递归、显式栈、层序与还原"
+keywords: "数据结构, C, 6.1 遍历篇｜递归、显式栈、层序与还原"
 cover: null
 mermaid: false
 sequence: false
@@ -37,54 +37,64 @@ mindmap2: false
 
 ## 递归在等什么
 
-调用 walk(A) 时先写先序的 A，再进入 walk(B)。此时 A 暂停，记住“回来后写中序的 A”。B 同样等待 D。D 的两个孩子都为空，所以先序、中序、后序各记一次 D 就返回。回到 B，写中序 B，走 E，写后序 B，才回到 A。空指针直接返回保证每条路都会停。
+程序把同一棵树走三次，order 分别取 1、2、3，每次只在指定的位置输出。以中序为例，调用 `walk(&a, 2)` 时先进入 B。此时 A 暂停，记住“回来后输出 A”。B 同样等待 D。D 的左孩子为空，输出 D，右孩子也为空，返回 B。接着输出 B，走 E，才回到 A。空指针直接返回保证每条路都会停。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <stack>
-#include <queue>
-#include <string>
-using namespace std;
-struct Node { char x; Node *l = nullptr, *r = nullptr; };
-string pre, mid, post;
-void walk(Node* p) {
+```c
+#include <stdio.h>
+
+#define CAP 6
+typedef struct Node {
+    char x;
+    struct Node *l, *r;
+} Node;
+
+void walk(Node *p, int order) {
     if (!p) return;
-    pre += p->x;
-    walk(p->l);
-    mid += p->x;
-    walk(p->r);
-    post += p->x;
+    if (order == 1) putchar(p->x);
+    walk(p->l, order);
+    if (order == 2) putchar(p->x);
+    walk(p->r, order);
+    if (order == 3) putchar(p->x);
 }
-string inorder(Node* p) {
-    stack<Node*> s;
-    string result;
-    while (p || !s.empty()) {
-        while (p) { s.push(p); p = p->l; }
-        p = s.top(); s.pop();
-        result += p->x;
+
+void inorder(Node *p) {
+    Node *s[CAP];
+    int top = 0;
+    while (p || top) {
+        while (p) {
+            s[top++] = p;
+            p = p->l;
+        }
+        p = s[--top];
+        putchar(p->x);
         p = p->r;
     }
-    return result;
 }
-string level(Node* root) {
-    queue<Node*> q;
-    string result;
-    if (root) q.push(root);
-    while (!q.empty()) {
-        Node* p = q.front(); q.pop();
-        result += p->x;
-        if (p->l) q.push(p->l);
-        if (p->r) q.push(p->r);
+
+void level(Node *root) {
+    Node *q[CAP];
+    int front = 0, rear = 0;
+    if (root) q[rear++] = root;
+    while (front < rear) {
+        Node *p = q[front++];
+        putchar(p->x);
+        if (p->l) q[rear++] = p->l;
+        if (p->r) q[rear++] = p->r;
     }
-    return result;
 }
-int main() {
-    Node d{'D'}, e{'E'}, f{'F'};
-    Node b{'B', &d, &e}, c{'C', nullptr, &f}, a{'A', &b, &c};
-    walk(&a);
-    cout << pre << endl << mid << endl << post << endl;
-    cout << inorder(&a) << endl << level(&a);
+
+int main(void) {
+    Node d = {'D',NULL,NULL}, e = {'E',NULL,NULL}, f = {'F',NULL,NULL};
+    Node b = {'B',&d,&e}, c = {'C',NULL,&f}, a = {'A',&b,&c};
+    for (int i = 1; i <= 3; ++i) {
+        walk(&a, i);
+        putchar('\n');
+    }
+    inorder(&a);
+    putchar('\n');
+    level(&a);
+    return 0;
 }
 ```
 {% endraw %}
@@ -105,7 +115,7 @@ ABCDEF
 
 层序用队列存已经发现、尚未展开的结点。队列变化是 [A] → [B,C] → [C,D,E] → [D,E,F] → [E,F] → [F] → 空。每次取队头，把孩子按从左到右追加到队尾，下一层就不会跑到本层前面。
 
-四种遍历时间都是 O(n)。不计输出，递归和中序栈最多保留 O(h) 层。队列可能混有相邻两层，最宽层有 w 个结点时空间为 O(w)。上面三个全局字符串是为了同时观察访问时机，重复调用前要清空。
+四种遍历时间都是 O(n)。不计输出，递归和中序栈最多保留 O(h) 层。队列可能混有相邻两层，最宽层有 w 个结点时空间为 O(w)。这里 O(h) 和 O(w) 描述同时有效的元素数。本例直接按总结点数预留两个指针数组，每个数组实际分配 O(n) 空间。队尾只增不回绕，每个结点只入队一次。换更大的树时要把 CAP 至少调到结点总数。
 
 ## 遍历测验常见逆问题
 

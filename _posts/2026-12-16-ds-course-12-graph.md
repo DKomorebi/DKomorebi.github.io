@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "用六个顶点画无向图，从边表生成两种存储，检查度数和孤立点。"
-keywords: "数据结构, C++, 7.1 图的基本概念、邻接矩阵和邻接表"
+keywords: "数据结构, C, 7.1 图的基本概念、邻接矩阵和邻接表"
 cover: null
 mermaid: false
 sequence: false
@@ -54,29 +54,42 @@ F   0 0 0 0 0 0      空
 B 的度为 3。各度相加 2+3+2+1+2+0=10，每条无向边被两端各数一次。若只存有向弧，矩阵行和为出度，列和为入度，各自加总都等于弧数。带权图允许零权边时，请用独立标志或特殊哨兵表示无边。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <vector>
-#include <utility>
-using namespace std;
-int main() {
-    const int n = 6;
-    vector<pair<int,int>> edges = {{0,1},{0,2},{1,3},{1,4},{2,4}};
-    int mat[n][n]{};
-    vector<vector<int>> adj(n);
-    for (auto [u,v] : edges) {
+```c
+#include <stdio.h>
+
+#define N 6
+#define M 5
+typedef struct { int v, next; } Edge;
+Edge edges[2*M];
+int head[N], used = 0;
+
+void add(int u, int v) {
+    edges[used].v = v;
+    edges[used].next = head[u];
+    head[u] = used++;
+}
+
+int main(void) {
+    int input[M][2] = {{0,1},{0,2},{1,3},{1,4},{2,4}};
+    int mat[N][N] = {0};
+    for (int i = 0; i < N; ++i) head[i] = -1;
+    for (int i = M-1; i >= 0; --i) {
+        int u = input[i][0], v = input[i][1];
         mat[u][v] = mat[v][u] = 1;
-        adj[u].push_back(v);
-        adj[v].push_back(u);
+        add(u, v);
+        add(v, u);
     }
     int sum = 0;
-    for (int u = 0; u < n; ++u) {
-        cout << char('A'+u) << ' ';
-        for (int v = 0; v < n; ++v) cout << mat[u][v];
-        cout << ' ' << adj[u].size() << endl;
-        sum += adj[u].size();
+    for (int u = 0; u < N; ++u) {
+        printf("%c ", 'A'+u);
+        for (int v = 0; v < N; ++v) printf("%d", mat[u][v]);
+        int degree = 0;
+        for (int i = head[u]; i != -1; i = edges[i].next) ++degree;
+        printf(" %d\n", degree);
+        sum += degree;
     }
-    cout << sum / 2;
+    printf("%d\n", sum / 2);
+    return 0;
 }
 ```
 {% endraw %}
@@ -92,6 +105,8 @@ E 011000 2
 F 000000 0
 5
 ```
+
+`head[u]` 存第一条邻接记录的数组下标，−1 代表链尾。add 先把旧表头存入新记录的 next，再更新表头。每条无向边要调用两次 add，所以准备 2M 格。头插会反转顺序，本例倒着读取边，让邻居按表中顺序出现。
 
 程序输入假定没有自环和重复边。若重复读入 AB，矩阵同一格仍为 1，邻接表却会追加一次，两个结构就不一致。建图前先问清楚题目是否允许重边。顶点数量也要单独指定，否则只从边端点推断会漏掉 F。
 

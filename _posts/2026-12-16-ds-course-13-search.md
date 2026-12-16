@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "逐步追踪递归回退和队列变化，解释访问标记、连通分量与路径还原。"
-keywords: "数据结构, C++, 7.1 遍历篇｜DFS、BFS 与最少边数路径"
+keywords: "数据结构, C, 7.1 遍历篇｜DFS、BFS 与最少边数路径"
 cover: null
 mermaid: false
 sequence: false
@@ -45,51 +45,62 @@ mindmap2: false
 A 的搜索到此结束，F 不可达。完整遍历还要单独访问 F。**入队时立即标记**，否则 C 处理时 E 还没出队，可能再把 E 放进去。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <vector>
-#include <queue>
-#include <algorithm>
-using namespace std;
-using Graph = vector<vector<int>>;
-void dfs(const Graph& g, int u, vector<bool>& seen) {
-    seen[u] = true;
-    cout << char('A'+u);
-    for (int v : g[u]) if (!seen[v]) dfs(g, v, seen);
+```c
+#include <stdio.h>
+
+#define N 6
+/* 每行以 -1 结束，顶点编号从 0 开始 */
+const int g[N][4] = {
+    {1,2,-1}, {0,3,4,-1}, {0,4,-1},
+    {1,-1}, {1,2,-1}, {-1}
+};
+int seen[N] = {0}, dist[N], parent[N];
+
+void dfs(int u) {
+    seen[u] = 1;
+    putchar('A'+u);
+    for (int i = 0; g[u][i] != -1; ++i) {
+        int v = g[u][i];
+        if (!seen[v]) dfs(v);
+    }
 }
-void bfs(const Graph& g, int start, vector<int>& dist, vector<int>& parent) {
-    queue<int> q;
-    q.push(start);
+
+void bfs(int start) {
+    int q[N], front = 0, rear = 0;
+    for (int i = 0; i < N; ++i) dist[i] = parent[i] = -1;
     dist[start] = 0;
-    while (!q.empty()) {
-        int u = q.front(); q.pop();
-        cout << char('A'+u);
-        for (int v : g[u]) {
+    q[rear++] = start;
+    while (front < rear) {
+        int u = q[front++];
+        putchar('A'+u);
+        for (int i = 0; g[u][i] != -1; ++i) {
+            int v = g[u][i];
             if (dist[v] != -1) continue;
             dist[v] = dist[u] + 1;
             parent[v] = u;
-            q.push(v);
+            q[rear++] = v;
         }
     }
 }
-int main() {
-    Graph g = {{1,2},{0,3,4},{0,4},{1},{1,2},{}};
-    vector<bool> seen(6, false);
+
+int main(void) {
     int components = 0;
-    for (int u = 0; u < 6; ++u)
-        if (!seen[u]) { ++components; dfs(g,u,seen); }
-    cout << ' ' << components << endl;
-    vector<int> dist(6,-1), parent(6,-1);
-    bfs(g,0,dist,parent);
-    cout << endl;
-    for (int d : dist) cout << d << ' ';
-    cout << endl;
-    int goal = 4;
-    if (dist[goal] == -1) { cout << "unreachable"; return 0; }
-    vector<int> path;
-    for (int p = goal; p != -1; p = parent[p]) path.push_back(p);
-    reverse(path.begin(),path.end());
-    for (int p : path) cout << char('A'+p);
+    for (int u = 0; u < N; ++u) {
+        if (!seen[u]) {
+            ++components;
+            dfs(u);
+        }
+    }
+    printf(" %d\n", components);
+    bfs(0);
+    putchar('\n');
+    for (int i = 0; i < N; ++i) printf("%d ", dist[i]);
+    putchar('\n');
+    int goal = 4, path[N], len = 0;
+    if (dist[goal] == -1) { puts("unreachable"); return 0; }
+    for (int p = goal; p != -1; p = parent[p]) path[len++] = p;
+    while (len) putchar('A'+path[--len]);
+    return 0;
 }
 ```
 {% endraw %}
@@ -102,6 +113,8 @@ ABCDE
 0 1 1 2 2 -1
 ABE
 ```
+
+每行邻居用 −1 结束，编号 0 留给 A。这里最多有三个邻居，故每行留四格。换图时要为最长一行和结束标记留足空间。队列用递增下标记录入队和出队，每个顶点最多入队一次，N 格就够。最后把从终点往回找到的编号依次放入 path，再从尾到头打印。
 
 ## 为什么程序第二行没有 F
 

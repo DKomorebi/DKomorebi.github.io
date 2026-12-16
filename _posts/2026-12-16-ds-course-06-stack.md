@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "用退格和清行演示栈顶变化，手推合法出栈序列与嵌套匹配。"
-keywords: "数据结构, C++, 3.1 堆栈、行编辑与括号匹配"
+keywords: "数据结构, C, 3.1 堆栈、行编辑与括号匹配"
 cover: null
 mermaid: false
 sequence: false
@@ -36,50 +36,56 @@ mindmap2: false
 链栈可用单链表首元充当栈顶，入栈做头插，出栈做头删，均为 O(1)。选尾端作栈顶又没有前驱指针时，出栈会退化为线性查找。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <string>
-using namespace std;
-struct Stack {
-    char a[64]{};
-    int top = 0;
-    bool push(char c) {
-        if (top == 64) return false;
-        a[top++] = c;
-        return true;
-    }
-    bool pop(char& c) {
-        if (top == 0) return false;
-        c = a[--top];
-        return true;
-    }
-};
-string edit(const string& line) {
-    Stack s;
-    char old;
-    for (char c : line) {
-        if (c == '#') s.pop(old);
-        else if (c == '@') s.top = 0;
-        else if (!s.push(c)) return "overflow";
-    }
-    return string(s.a, s.top);
+```c
+#include <stdio.h>
+
+#define CAP 64
+typedef struct { char a[CAP]; int top; } Stack;
+
+int push(Stack *s, char c) {
+    if (s->top == CAP) return 0;
+    s->a[s->top++] = c;
+    return 1;
 }
-bool balanced(const string& line) {
-    Stack s;
-    for (char c : line) {
+
+int pop(Stack *s, char *c) {
+    if (!s->top) return 0;
+    *c = s->a[--s->top];
+    return 1;
+}
+
+void edit(const char *line) {
+    Stack s = {0};
+    char old;
+    for (int i = 0; line[i]; ++i) {
+        char c = line[i];
+        if (c == '#') pop(&s, &old);
+        else if (c == '@') s.top = 0;
+        else if (!push(&s, c)) { puts("overflow"); return; }
+    }
+    for (int i = 0; i < s.top; ++i) putchar(s.a[i]);
+    putchar('\n');
+}
+
+int balanced(const char *line) {
+    Stack s = {0};
+    for (int i = 0; line[i]; ++i) {
+        char c = line[i], x;
         if (c == '(' || c == '[') {
-            if (!s.push(c)) return false;
+            if (!push(&s, c)) return 0;
         } else if (c == ')' || c == ']') {
-            char x;
-            if (!s.pop(x)) return false;
-            if (x != (c == ')' ? '(' : '[')) return false;
+            if (!pop(&s, &x)) return 0;
+            if (x != (c == ')' ? '(' : '[')) return 0;
         }
     }
     return s.top == 0;
 }
-int main() {
-    cout << edit("ab#cd@ef#g") << endl;
-    for (string t : {"([])", "([)]", "]", "(("}) cout << balanced(t);
+
+int main(void) {
+    edit("ab#cd@ef#g");
+    const char *tests[] = {"([])", "([)]", "]", "(("};
+    for (int i = 0; i < 4; ++i) printf("%d", balanced(tests[i]));
+    return 0;
 }
 ```
 {% endraw %}
@@ -90,6 +96,8 @@ int main() {
 eg
 1000
 ```
+
+`for (int i = 0; line[i]; ++i)` 逐个检查字符，遇到字符串末尾的 `\0` 就停止。栈内的字符没有专门追加结束符，所以输出时要按 top 计数逐个打印。
 
 ## 两种应用共用同一个栈，空栈的含义不同
 

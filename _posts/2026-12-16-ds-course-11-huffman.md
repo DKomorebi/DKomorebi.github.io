@@ -6,7 +6,7 @@ categories:
 - 数据结构
 category_path: 课程学习/数据结构/分章精讲
 description: "逐轮合并最小权值，用两种算法验算 WPL，并完成一轮编码和译码。"
-keywords: "数据结构, C++, 6.2 哈夫曼树、带权路径长度与编码"
+keywords: "数据结构, C, 6.2 哈夫曼树、带权路径长度与编码"
 cover: null
 mermaid: false
 sequence: false
@@ -53,45 +53,66 @@ D=0，C=10，A=110，B=111。按叶子算 15×1+10×2+5×3+7×3=71，按合并�
 若较重的叶子比轻的更深，交换后总代价不会增加。选一对最深的兄弟叶子，就可以把两个最轻的放在那里。把它们收缩成权值之和的一个叶子，原问题的代价等于缩小后的代价加上这次合并值。反复应用，就得到每次选最小两项的策略。相同权值可以产生不同树，交换左右也会改变码字，但最小代价相同。
 
 {% raw %}
-```cpp
-#include <iostream>
-#include <queue>
-#include <vector>
-#include <functional>
-#include <string>
-using namespace std;
-struct Node { int w, l, r; char ch; };
-void printCode(const vector<Node>& a, int i, string path) {
-    if (a[i].l == -1) {
-        cout << a[i].ch << ' ' << path << endl;
+```c
+#include <stdio.h>
+
+#define N 4
+typedef struct {
+    int w, left, right, parent;
+    char ch;
+} Node;
+
+int smallest(const Node a[], int end, int skip) {
+    int best = -1;
+    for (int i = 0; i < end; ++i) {
+        if (a[i].parent != -1 || i == skip) continue;
+        if (best == -1 || a[i].w < a[best].w) best = i;
+    }
+    return best;
+}
+
+void printCode(const Node a[], int i, char path[], int depth) {
+    if (a[i].left == -1) {
+        path[depth] = '\0';
+        printf("%c %s\n", a[i].ch, path);
         return;
     }
-    printCode(a, a[i].l, path + '0');
-    printCode(a, a[i].r, path + '1');
+    path[depth] = '0';
+    printCode(a, a[i].left, path, depth+1);
+    path[depth] = '1';
+    printCode(a, a[i].right, path, depth+1);
 }
-int main() {
-    vector<Node> a = {{5,-1,-1,'A'}, {7,-1,-1,'B'},
-                      {10,-1,-1,'C'}, {15,-1,-1,'D'}};
-    using Item = pair<int,int>;
-    priority_queue<Item, vector<Item>, greater<Item>> q;
-    for (int i = 0; i < 4; ++i) q.push({a[i].w, i});
+
+int main(void) {
+    Node a[2*N-1] = {
+        {5,-1,-1,-1,'A'}, {7,-1,-1,-1,'B'},
+        {10,-1,-1,-1,'C'}, {15,-1,-1,-1,'D'}
+    };
     int cost = 0;
-    while (q.size() > 1) {
-        auto [x, i] = q.top(); q.pop();
-        auto [y, j] = q.top(); q.pop();
-        a.push_back({x+y, i, j, '-'});
-        cost += x+y;
-        q.push({x+y, static_cast<int>(a.size())-1});
+    for (int k = N; k < 2*N-1; ++k) {
+        int i = smallest(a, k, -1);
+        int j = smallest(a, k, i);
+        a[k].w = a[i].w + a[j].w;
+        a[k].left = i;
+        a[k].right = j;
+        a[k].parent = -1;
+        a[i].parent = a[j].parent = k;
+        cost += a[k].w;
     }
-    int root = q.top().second;
-    cout << cost << endl;
-    printCode(a, root, "");
-    int p = root;
-    for (char bit : string("011010111")) {
-        p = bit == '0' ? a[p].l : a[p].r;
-        if (a[p].l == -1) { cout << a[p].ch; p = root; }
+    int root = 2*N-2, p = root;
+    char path[N];
+    printf("%d\n", cost);
+    printCode(a, root, path, 0);
+    const char bits[] = "011010111";
+    for (int i = 0; bits[i]; ++i) {
+        p = bits[i] == '0' ? a[p].left : a[p].right;
+        if (a[p].left == -1) {
+            putchar(a[p].ch);
+            p = root;
+        }
     }
-    if (p != root) cout << " incomplete";
+    if (p != root) puts(" incomplete");
+    return 0;
 }
 ```
 {% endraw %}
@@ -107,9 +128,13 @@ B 111
 DACB
 ```
 
-## 逐句看最小堆
+## 用两遍扫描选出两个结点
 
-普通队列按到达先后取人，优先队列按优先级取人。greater 让最小的二元组在顶部，先比权值，平局再比下标。结点数组用下标记录孩子，扩容不会改变已有编号。每次弹两项、加一项，n 个叶子要做 n−1 轮，总结点 2n−1，建树耗时 O(n log n)，存储 O(n)。输出码字另计，本例递归会复制路径。
+数组下标 0 到 3 存叶子，4 到 6 依次存新建的父结点。parent 为 −1 表示还可以参加合并。第一遍调用 smallest 找最小权值的下标 i，第二遍把 i 传给 skip，防止重复选中同一个结点。比较时只在严格更小时更新，所以遇到相同权值会先取下标小的结点。
+
+第一轮 i=0、j=1，把权重 12 写进第 4 号格，再把 0 和 1 的 parent 都改成 4。下一轮只剩编号 2、3、4 有资格参加。每合并一次可选结点少一个，n 个叶子要合并 n−1 轮，总结点 2n−1。每轮扫描两遍已有结点，建树时间为 O(n²)，数组空间为 O(n)。
+
+printCode 用 depth 表示已经写入多少位。左边写 0，右边覆盖同一位置写 1，到达叶子就补上字符串结束符。最长路径至多有 n−1 条边，所以 path 留 n 格就够了。输出码字的时间另计。
 
 译码输入假定只含 0 和 1。按叶子分段为 0 / 110 / 10 / 111。若最后少一位，指针停在内部结点，提示编码不完整。只有一种字符时树高一层，理论 WPL 为 0，实际存储可约定每次写 0 或单独记录重复次数。
 
