@@ -18,6 +18,8 @@ mindmap2: false
 
 在上一篇 [Docker 从入门到全栈部署实战]({% post_url 2026-12-10-docker-from-zero-to-fullstack-guide %}) 中，我们梳理了容器化底层原理与“前后端同容器”的基础概念。而在真实研发与上线场景里，更常见的需求是**把后端服务端（`server/` 下的 Express + TypeORM API）与 PostgreSQL 数据库独立部署到 Docker 中**：
 
+> **配套配置包直达**：本文涉及的全套配置文件已落地到项目仓库并提供在线查看与一键下载，详见 [Docker 部署全套配置文件源码与逐项精讲]({% post_url 2026-12-17-nextblog-docker-configs-reference %}) 或直接下载 [nextblog-docker-configs.zip](/assets/downloads/nextblog-docker/nextblog-docker-configs.zip)。
+
 - **本地开发联调时**：后端与数据库在 Docker 里稳定常驻，前端在宿主机只跑 `pnpm dev:web`，热更新更快、环境零污染；
 - **云服务器生产部署时**：服务端 API 容器独立扩缩容、独立重启与备份，前端可由独立 Next.js 容器或反向代理统一接入。
 
